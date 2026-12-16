@@ -132,7 +132,7 @@ async fn selected_environment_values(wasm : String) -> Unit {
     cache_cli(wasm, root, [], env={ "MOONJUST_CONTRACT_SELECTED": "" }),
     "",
   )
-  // Invalid bytes must not collide with a valid empty value.
+  // The unset and empty keys are warm. An invalid byte must hit neither.
   if !(@async.platform is Windows) {
     let non_unicode = @process.run(
       "sh",
@@ -144,12 +144,25 @@ async fn selected_environment_values(wasm : String) -> Unit {
       stdout=Collect,
       stderr=Collect,
     )
-    assert_eq(non_unicode.exit_code, 1)
-    assert_true(
-      non_unicode
-      .stderr_text()
-      .contains("environment variable `MOONJUST_CONTRACT_SELECTED` not unicode"),
-    )
+    if non_unicode.exit_code == 0 {
+      // RC2 decodes both environment views lossily. Only accept a cache
+      // miss that actually ran the recipe with the replacement character.
+      expect_stdout(non_unicode, "value=\u{fffd}\n")
+      assert_eq(non_unicode.stderr_text(), "")
+      println(
+        "Known host difference: core/env replaced invalid UTF-8 with U+FFFD",
+      )
+    } else {
+      assert_eq(non_unicode.exit_code, 1)
+      assert_eq(non_unicode.stdout_text(), "")
+      assert_true(
+        non_unicode
+        .stderr_text()
+        .contains(
+          "environment variable `MOONJUST_CONTRACT_SELECTED` not unicode",
+        ),
+      )
+    }
   }
   // An explicit unexport wins over the inherited value.
   @fs.write_text(

@@ -68,9 +68,13 @@ On both Unix hosts, [single lookup](https://github.com/moonbitlang/core/blob/f89
 and [enumeration](https://github.com/moonbitlang/core/blob/f89e168/env/env_wasip1.mbt#L61-L92)
 returned the same replacement character for `ff` and `ef bf bd`. The
 `env/get_env_var` snapshot distinguished these inputs, empty and missing values.
-This also affects [cache keys](../../cache_contract.mbtx#L135-L152). On Linux
+This also affects [cache keys](../../cache_contract.mbtx#L135-L166). On Linux
 a cached recipe run with a literal U+FFFD was reused for `ff`, which just
 rejects. Rejecting every U+FFFD would also reject valid input.
+The cache contract checks that `ff` never hits the unset or empty key. It
+requires either the non-Unicode diagnostic or a fresh run with exactly
+`value=�` on stdout and empty stderr. It reports the latter as a known
+host difference.
 
 ## In-place formatting
 
