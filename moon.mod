@@ -1,10 +1,10 @@
 name = "cli/just"
 
-version = "0.1.0"
+version = "0.1.1"
 
 readme = "README.md"
 
-repository = "https://github.com/moonbit-community/MoonJust"
+repository = "https://github.com/moonbit-community/Just"
 
 license = "Apache-2.0"
 
