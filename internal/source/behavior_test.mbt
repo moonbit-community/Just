@@ -14,13 +14,22 @@ test "source tracks utf8 positions and line spans" {
 }
 
 ///|
-test "source rejects invalid utf8 bytes" {
-  try
-    @source.Source::from_bytes(@source.SourceId::new(704), "fixture", b"\xff")
-  catch {
-    InvalidUtf8(..) => ()
-    error => fail("unexpected source error: \{Repr(error)}")
-  } noraise {
-    _ => fail("expected invalid utf8")
+test "source reports the byte offset of the first invalid UTF-8 sequence" {
+  let cases = [
+    (b"\xff", 0),
+    (b"\xc3\xa9\xc2!", 2),
+    (b"a\xe7\x8c\xab\x80\xff", 4),
+    (b"ab\xe2\x82", 2),
+    (b"a\xf0\x9f\x98\x80\xed\xa0\x80", 5),
+  ]
+  for (bytes, expected) in cases {
+    try
+      @source.Source::from_bytes(@source.SourceId::new(704), "fixture", bytes)
+    catch {
+      InvalidUtf8(offset~) => assert_eq(offset, expected)
+      error => fail("unexpected source error: \{Repr(error)}")
+    } noraise {
+      _ => fail("expected invalid utf8")
+    }
   }
 }

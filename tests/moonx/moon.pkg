@@ -5,8 +5,8 @@ import {
   "moonbitlang/core/async/stdio",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
+  "moonbitlang/core/path",
   "moonbitlang/x/crypto",
-  "moonbitlang/x/path",
 }
 
 pkgtype(kind: "executable")

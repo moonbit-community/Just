@@ -58,11 +58,29 @@ pub fn Source::from_bytes(
   name : String,
   bytes : Bytes,
 ) -> Source raise SourceError {
-  (@utf8.decode(bytes) |> ignore) catch {
-    Malformed(fragment) =>
-      raise InvalidUtf8(offset=bytes.length() - fragment.length())
+  ignore(@utf8.decode(bytes)) catch {
+    _ => raise InvalidUtf8(offset=invalid_utf8_offset(bytes))
   }
   { id, name, bytes, line_starts: build_line_index(bytes), }
+}
+
+///|
+/// The decoder doesn't expose an error position. Only rescan failed inputs,
+/// using the same strict decoder to check each multibyte sequence.
+fn invalid_utf8_offset(bytes : Bytes) -> Int32 {
+  for rest = bytes[:] {
+    let width = match rest {
+      [0x00..<=0x7f, .. tail] => continue tail
+      [0xc2..<=0xdf, ..] => 2
+      [0xe0..<=0xef, ..] => 3
+      [0xf0..<=0xf4, ..] => 4
+      _ => break rest.start_offset()
+    }
+    ignore(@utf8.decode(rest[:width])) catch {
+      _ => break rest.start_offset()
+    }
+    continue rest[width:]
+  }
 }
 
 ///|

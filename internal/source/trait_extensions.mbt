@@ -24,7 +24,7 @@ pub extend SourceId with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend SourceId with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend SourceId with Compare::{compare}
 
 ///|
 #deprecated

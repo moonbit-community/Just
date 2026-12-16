@@ -127,14 +127,6 @@ pub fn Keyword::lexeme(Self) -> String
 #deprecated
 pub fn Keyword::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn Keyword::op_ge(Self, Self) -> Bool
-#deprecated
-pub fn Keyword::op_gt(Self, Self) -> Bool
-#deprecated
-pub fn Keyword::op_le(Self, Self) -> Bool
-#deprecated
-pub fn Keyword::op_lt(Self, Self) -> Bool
-#deprecated
 pub fn Keyword::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
@@ -228,14 +220,6 @@ pub fn TokenKind::hash(Self) -> Int32
 pub fn TokenKind::hash_combine(Self, Hasher) -> Unit
 #deprecated
 pub fn TokenKind::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn TokenKind::op_ge(Self, Self) -> Bool
-#deprecated
-pub fn TokenKind::op_gt(Self, Self) -> Bool
-#deprecated
-pub fn TokenKind::op_le(Self, Self) -> Bool
-#deprecated
-pub fn TokenKind::op_lt(Self, Self) -> Bool
 #deprecated
 pub fn TokenKind::to_repr(Self) -> @debug.Repr
 

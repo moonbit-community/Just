@@ -4,7 +4,7 @@ MoonJust runs justfiles through MoonX and targets CLI compatibility with **just 
 
 If you use the deprecated `ZSeanYves/MoonJust` module, replace its name in your
 `moonx` command with `cli/just`. For scripts that pin a version, use
-`moonx cli/just@0.1.0` followed by your usual options and recipe.
+`moonx cli/just@0.1.1` followed by your usual options and recipe.
 
 ## Usage
 
@@ -131,4 +131,4 @@ The table describes the current source. In MoonJust builds targeting just 1.57, 
 - Use `--fmt --check` to check formatting. If formatting would change an existing file, the Wasm CLI refuses the rewrite to preserve its permissions.
 - Recipes can start child processes with the permissions of the host. Review unfamiliar justfiles before running them. See the [security policy](SECURITY.md).
 
-See the [compatibility guide](https://github.com/moonbit-community/MoonJust/blob/main/tests/compatibility/README.md) for tested behavior and known differences from upstream just.
+See the [compatibility guide](https://github.com/moonbit-community/Just/blob/main/tests/compatibility/README.md) for tested behavior and known differences from upstream just.

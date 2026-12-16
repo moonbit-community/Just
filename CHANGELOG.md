@@ -9,6 +9,15 @@ the dates on which the corresponding moon.mod version entered source history;
 early 0.3.0 through 0.7.0-alpha.1 entries were development snapshots, not
 published releases.
 
+## cli/just 0.1.1 - 2026-12-16
+
+- Updated the repository URL and dependencies for MoonBit 1.0 RC2.
+- Preserved byte offsets for invalid UTF-8 in source files without relying on
+  the decoder's error representation.
+- On Unix, RC2 replaces invalid UTF-8 in environment values with U+FFFD.
+  Affected values can share a recipe cache key. See the
+  [host limitations](https://github.com/moonbit-community/Just/blob/main/tests/compatibility/upgrade/host-limits.md).
+
 ## cli/just 0.1.0 - 2026-12-02
 
 The first release under `cli/just` carries forward `ZSeanYves/MoonJust` 0.1.4

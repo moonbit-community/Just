@@ -4,7 +4,7 @@ import {
   "moonbitlang/core/async/process",
   "moonbitlang/core/async/types",
   "moonbitlang/core/env",
-  "moonbitlang/x/path",
+  "moonbitlang/core/path",
 }
 
 pkgtype(kind: "library")
