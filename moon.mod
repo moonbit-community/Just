@@ -15,7 +15,7 @@ preferred_target = "wasm"
 description = "A MoonBit implementation of the just command runner"
 
 import {
-  "moonbitlang/x@0.5.7",
+  "moonbitlang/x@0.5.10",
   "moonbitlang/regexp@0.3.7",
-  "moonbit-community/unicode-data@0.8.1",
+  "moonbit-community/unicode-data@0.9.0",
 }
