@@ -20,8 +20,8 @@ the pinned inventory. The per-host report records which checks actually ran.
 | `document-oracle` | 3 | The two CLIs ran the upstream document checks described below. The required observation differs by document. |
 | `repository-only` | 3 | Two upstream README heading rules and the generated README constants table concern just's repository. Their execution state is `excluded`. |
 | `excluded-completion` | 39 | Shell completion generation and its protocol are outside the portable CLI contract. |
-| `excluded-signal` | 21 | Raw signal identity and forwarding are outside the portable CLI contract. |
-| `host-limited` | 2 | The guest can lose a non-UTF-8 Unix directory value from its environment. An invalid byte in the Linux invocation directory can also abort moonrun before the guest receives its path. [Reproduction and controls](upgrade/host-limits.md) |
+| `excluded-signal` | 21 | Signal behavior is outside the portable CLI contract. [Child status and parent interruption probes](upgrade/host-limits.md#signals) |
+| `host-limited` | 2 | The public environment API replaces invalid UTF-8 in Unix directory values. An invalid byte in the Linux invocation directory can abort moonrun before the guest receives its path. [Reproduction and controls](upgrade/host-limits.md) |
 | `unclassified` | 0 required | Strict mode fails for an identity without an evidence category. A source snapshot alone cannot establish execution. |
 
 `status` describes the expected evidence. `execution_state` records

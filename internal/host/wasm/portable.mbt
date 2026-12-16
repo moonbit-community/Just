@@ -206,9 +206,9 @@ pub impl @host.HostEnv for ExecutionFs with fn env_get(
   key : String,
 ) -> String? raise @host.HostError {
   let value = @env.get_env_var(key)
-  // On Unix moonrun returns Some("") for a non-Unicode value, but omits
-  // that entry from the Unicode environment snapshot. A genuine empty
-  // value is present in both views. The original bytes are unavailable.
+  // Older Unix hosts returned Some("") for non-Unicode values and omitted
+  // them from the snapshot. RC2 decodes both views lossily, so neither can
+  // distinguish an invalid byte from a literal U+FFFD.
   if value == Some("") &&
     !(@async.platform is Windows) &&
     !portable_environment().any(entry => entry.0 == key) {

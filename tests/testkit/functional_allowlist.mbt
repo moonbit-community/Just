@@ -6,13 +6,13 @@ pub fn deferred_host_behavior(upstream : String) -> (String, String)? {
     "function::tests::dir_not_unicode" =>
       Some(
         (
-          "unix", "the Wasm environment API omits values containing invalid UTF-8 before directory builtins can inspect them",
+          "unix", "core/env replaces invalid UTF-8 in directory values before the guest can distinguish it from a literal U+FFFD",
         ),
       )
     "non_unicode::non_unicode_invocation_directory_is_an_error" =>
       Some(
         (
-          "linux", "moonrun cannot return a byte-valued Unix working directory to the Wasm guest",
+          "linux", "core/env.current_dir uses the legacy moonrun string API, which aborts on a non-UTF-8 working directory",
         ),
       )
     _ => None
