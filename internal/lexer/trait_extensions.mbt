@@ -20,7 +20,7 @@ pub extend Keyword with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend Keyword with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend Keyword with Compare::{compare}
 
 ///|
 #deprecated
@@ -60,7 +60,7 @@ pub extend TokenKind with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend TokenKind with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend TokenKind with Compare::{compare}
 
 ///|
 #deprecated

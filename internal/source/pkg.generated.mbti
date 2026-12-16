@@ -70,14 +70,6 @@ pub fn SourceId::new(Int32) -> Self
 #deprecated
 pub fn SourceId::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn SourceId::op_ge(Self, Self) -> Bool
-#deprecated
-pub fn SourceId::op_gt(Self, Self) -> Bool
-#deprecated
-pub fn SourceId::op_le(Self, Self) -> Bool
-#deprecated
-pub fn SourceId::op_lt(Self, Self) -> Bool
-#deprecated
 pub fn SourceId::to_repr(Self) -> @debug.Repr
 pub fn SourceId::value(Self) -> Int32
 
