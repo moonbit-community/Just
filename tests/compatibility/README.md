@@ -15,13 +15,13 @@ the pinned inventory. The per-host report records which checks actually ran.
 | --- | ---: | --- |
 | `differential-exact` | 1,457 | On a successful row, the Wasm CLI and live official CLI matched on all observations declared by the fixture after its permitted normalizations. |
 | `differential-known-difference` | 3 | The oracle successfully reformatted the file. The Wasm CLI exited 1 with empty stdout, the reviewed diagnostic bytes and its initial tree intact. An unexpected match fails the fixture. |
-| `moonbit-spec` | 929 | The Wasm package suite passed and its outline contained the indexed local test at its exact declaration. The test body defines which behavior was asserted. This category makes no claim that every upstream assertion was ported. |
+| `moonbit-spec` | 930 | The Wasm package suite passed and its outline contained the indexed local test at its exact declaration. The test body defines which behavior was asserted. This category makes no claim that every upstream assertion was ported. |
 | `local-smoke` | 4 | Three assertions check selected parser fields. One checks the MoonJust-specific `Unsupported("--completions")` error for `--list --completions`. The upstream clap test requires a parse error. Each row describes its assertion in `evidence_scope`. |
 | `document-oracle` | 3 | The two CLIs ran the upstream document checks described below. The required observation differs by document. |
 | `repository-only` | 3 | Two upstream README heading rules and the generated README constants table concern just's repository. Their execution state is `excluded`. |
 | `excluded-completion` | 39 | Shell completion generation and its protocol are outside the portable CLI contract. |
 | `excluded-signal` | 21 | Signal behavior is outside the portable CLI contract. [Child status and parent interruption probes](upgrade/host-limits.md#signals) |
-| `host-limited` | 2 | The public environment API replaces invalid UTF-8 in Unix directory values. An invalid byte in the Linux invocation directory can abort moonrun before the guest receives its path. [Reproduction and controls](upgrade/host-limits.md) |
+| `host-limited` | 1 | An invalid byte in the Linux invocation directory can abort moonrun before the guest receives its path. [Reproduction and controls](upgrade/host-limits.md) |
 | `unclassified` | 0 required | Strict mode fails for an identity without an evidence category. A source snapshot alone cannot establish execution. |
 
 `status` describes the expected evidence. `execution_state` records
@@ -91,6 +91,9 @@ and names against `moon test --outline`. [Spec index](upstream/just-1.59.0/spec-
 
 ## Run locally
 
+Check that `just --version` prints `just 1.59.0`. The following command
+compares the locally built Wasm with that executable.
+
 ~~~sh
 moon build --release --target wasm .
 moon build --release --target native ./tests/wasm_reentry
@@ -109,3 +112,25 @@ Fixtures with host-specific behavior run on their declared platforms. The flag
 `--allow-deferred-platform` permits this in a single-host run. The aggregate
 requires schema 5 reports from Linux, macOS and Windows for the same Wasm
 target, with every required row executed on its applicable hosts.
+
+## Verify a published package
+
+Run from the checkout whose `moon.mod` declares the published version. Keep
+just 1.59.0 on PATH. The runner invokes `moonx` with the exact module name
+and version read from the manifest.
+
+```sh
+moon view cli/just
+moon run --target native ./tests/moonx -- --report _build/moonx-report.json
+```
+
+This suite checks 20 user-facing cases, including identity, recipe execution,
+argument forwarding, exit codes, dotenv loading and cache reuse. The
+[release workflow](../../.github/workflows/moonx-release.yml) runs the same
+suite on Linux, macOS and Windows. A successful registry lookup can precede
+availability of the prebuilt Wasm. The runner retries the version check.
+
+The full differential suite supplies selected host facts and a separate
+launcher for recursive recipes. Direct MoonX runs lack those inputs. See
+[host limits](upgrade/host-limits.md#host-information-and-recursive-execution)
+for the affected functions.

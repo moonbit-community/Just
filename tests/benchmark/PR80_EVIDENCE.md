@@ -75,9 +75,12 @@ reads for an empty file. [Wasm stream tests](../../internal/host/wasm/stream_wbt
 
 ## Reproduction
 
-Run from the repository root with just 1.57.0 on PATH. Use a new temporary
-directory for each run so coverage logs belong to a single probe. The command
-below reuses the checkout's installed locked dependencies.
+These measurements use the historical revisions below, the toolchain listed
+at the top of this report and just 1.57.0 on PATH. Both revisions build
+`MoonJust.wasm`. Current `cli/just` builds produce `just.wasm` and use
+[just 1.59.0 for compatibility checks](../compatibility/README.md#run-locally).
+Use a new temporary directory for each run. Resolve dependencies from each
+archived revision's manifest.
 
 ```sh
 trial=$(mktemp -d)
@@ -85,8 +88,7 @@ mkdir "$trial/before" "$trial/after"
 git archive 97375e5a4d319da904bb924ba40339d161f926c4 | tar -x -C "$trial/before"
 git archive ab99e56d2c2f5b65b893639eabf9a9877785b331 | tar -x -C "$trial/after"
 for side in before after; do
-  cp -R .mooncakes "$trial/$side/"
-  (cd "$trial/$side" && moon build --release --frozen --target wasm .)
+  (cd "$trial/$side" && moon build --release --target wasm .)
 done
 artifact=_build/wasm/release/build/MoonJust.wasm
 moon run tests/benchmark/builtin_imports.mbtx \

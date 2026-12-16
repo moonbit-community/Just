@@ -3,6 +3,8 @@
 pub struct ProcessAdapter {
   cygpath : String
   output_mutex : @async.Mutex
+  ambient : Map[String, String]
+  non_unicode_env : Map[String, Bytes]
 }
 
 ///|
@@ -12,8 +14,12 @@ pub struct ProcessAdapter {
 const MAX_CAPTURED_STREAM_BYTES : Int32 = 16 * 1024 * 1024
 
 ///|
-pub fn ProcessAdapter::new(cygpath~ : String = "cygpath") -> ProcessAdapter {
-  { cygpath, output_mutex: Mutex(), }
+pub fn ProcessAdapter::new(
+  cygpath~ : String = "cygpath",
+  ambient~ : Map[String, String] = {},
+  non_unicode_env~ : Map[String, Bytes] = {},
+) -> ProcessAdapter {
+  { cygpath, output_mutex: Mutex(), ambient, non_unicode_env, }
 }
 
 ///|

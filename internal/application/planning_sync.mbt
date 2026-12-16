@@ -104,6 +104,8 @@ fn project_evaluation_context(
   arguments : @cli.CliArguments,
   invocation_directory : @path.PathValue,
   environment? : Array[(String, String)],
+  non_unicode_env~ : Map[String, Bytes],
+  dotenv~ : ArrayView[(String, String)],
   platform? : @host.PlatformInfo,
 ) -> @evaluator.EvaluationContext {
   fn environment_value(
@@ -139,73 +141,80 @@ fn project_evaluation_context(
       _ => None
     }
   }
-  fn prefer_path(
-    primary : @path.PathValue?,
-    fallback : @path.PathValue?,
-  ) -> @path.PathValue? {
-    match primary {
-      Some(value) => Some(value)
-      None => fallback
-    }
-  }
   let entries = environment.unwrap_or([])
+  // Dotenv has already resolved precedence. A valid override can even have
+  // the same text as the lossy rendering of the inherited value.
+  let invalid = non_unicode_env.copy()
+  for entry in dotenv {
+    invalid.remove(entry.0)
+  }
   let home = environment_path(entries, "HOME", cwd.flavor())
   let windows = platform
     .map(fn(value) { value.operating_system() == Windows })
     .unwrap_or(false)
-  let macos_home = home
-    .map(fn(path) { path.as_string().has_prefix("/Users/") })
-    .unwrap_or(false) ||
-    environment_value(entries, "__CF_USER_TEXT_ENCODING") is Some(_)
-  let application_support = child_path(home, "Library/Application Support")
+  let macos = platform is Some(info) && info.operating_system() == Macos
+  // Directory builtins must report invalid bytes only if the selected path
+  // uses them. An absolute XDG override can make an invalid HOME irrelevant.
+  let non_unicode_directories : Set[String] = Set([])
+  if invalid.contains("HOME") {
+    non_unicode_directories.insert("home")
+  }
+  fn unix_directory(
+    label : String,
+    variable : String,
+    home_suffix : String?,
+  ) -> @path.PathValue? {
+    if !macos &&
+      environment_path(entries, variable, cwd.flavor()) is Some(path) &&
+      path.is_absolute() {
+      if invalid.contains(variable) {
+        non_unicode_directories.insert(label)
+      }
+      return Some(path)
+    }
+    guard home_suffix is Some(suffix) else { return None }
+    if invalid.contains("HOME") {
+      non_unicode_directories.insert(label)
+    }
+    child_path(home, suffix)
+  }
   let windows_appdata = environment_path(entries, "APPDATA", cwd.flavor())
   let windows_local_appdata = environment_path(
     entries,
     "LOCALAPPDATA",
     cwd.flavor(),
   )
-  let config = prefer_path(
-    if windows {
-      windows_appdata
-    } else {
-      environment_path(entries, "XDG_CONFIG_HOME", cwd.flavor())
-    },
-    if windows {
-      windows_appdata
-    } else if macos_home {
-      application_support
-    } else {
-      child_path(home, ".config")
-    },
-  )
-  let data = prefer_path(
-    if windows {
-      windows_appdata
-    } else {
-      environment_path(entries, "XDG_DATA_HOME", cwd.flavor())
-    },
-    if windows {
-      windows_local_appdata
-    } else if macos_home {
-      application_support
-    } else {
-      child_path(home, ".local/share")
-    },
-  )
-  let cache = prefer_path(
-    if windows {
-      windows_local_appdata
-    } else {
-      environment_path(entries, "XDG_CACHE_HOME", cwd.flavor())
-    },
-    if windows {
-      windows_local_appdata
-    } else if macos_home {
-      child_path(home, "Library/Caches")
-    } else {
-      child_path(home, ".cache")
-    },
-  )
+  let config = if windows {
+    windows_appdata
+  } else {
+    unix_directory(
+      "config",
+      "XDG_CONFIG_HOME",
+      Some(if macos { "Library/Application Support" } else { ".config" }),
+    )
+  }
+  let data = if windows {
+    match windows_appdata {
+      Some(_) => windows_appdata
+      None => windows_local_appdata
+    }
+  } else {
+    unix_directory(
+      "data",
+      "XDG_DATA_HOME",
+      Some(if macos { "Library/Application Support" } else { ".local/share" }),
+    )
+  }
+  let cache = if windows {
+    windows_local_appdata
+  } else {
+    unix_directory(
+      "cache",
+      "XDG_CACHE_HOME",
+      Some(if macos { "Library/Caches" } else { ".cache" }),
+    )
+  }
+  let runtime = unix_directory("runtime", "XDG_RUNTIME_DIR", None)
   let executable = match platform {
     Some(platform) =>
       match platform.executable() {
@@ -219,10 +228,7 @@ fn project_evaluation_context(
   }
   let executable_directory = match platform {
     Some(info) if info.operating_system() == Linux =>
-      prefer_path(
-        environment_path(entries, "XDG_BIN_HOME", cwd.flavor()),
-        child_path(home, ".local/bin"),
-      )
+      unix_directory("executable", "XDG_BIN_HOME", Some(".local/bin"))
     _ => None
   }
   let (pid, num_cpus) = match platform {
@@ -252,11 +258,8 @@ fn project_evaluation_context(
     data_directory?=data,
     data_local_directory?=if windows { windows_local_appdata } else { data },
     cache_directory?=cache,
-    runtime_directory?=environment_path(
-      entries,
-      "XDG_RUNTIME_DIR",
-      cwd.flavor(),
-    ),
+    runtime_directory?=runtime,
+    non_unicode_directories~,
     pid?,
     num_cpus?,
     num_jobs?=arguments.jobs(),
@@ -268,6 +271,7 @@ fn project_evaluation_context(
       _ => None
     },
     environment?,
+    non_unicode_env=invalid,
     process_environment?=environment,
   )
 }

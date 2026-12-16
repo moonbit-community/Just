@@ -3,12 +3,6 @@
 /// tied to an upstream identity and its affected operating system.
 pub fn deferred_host_behavior(upstream : String) -> (String, String)? {
   match upstream {
-    "function::tests::dir_not_unicode" =>
-      Some(
-        (
-          "unix", "core/env replaces invalid UTF-8 in directory values before the guest can distinguish it from a literal U+FFFD",
-        ),
-      )
     "non_unicode::non_unicode_invocation_directory_is_an_error" =>
       Some(
         (

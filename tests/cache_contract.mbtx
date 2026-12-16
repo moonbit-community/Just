@@ -101,6 +101,103 @@ async fn cache_environment_variables_are_resolved(wasm : String) -> Unit {
 }
 
 ///|
+async fn non_unicode_cli(
+  wasm : String,
+  cwd : String,
+  args : Array[String],
+) -> @process.ProcessResult {
+  @process.run(
+    "sh",
+    [
+      "-c", "export MOONJUST_CONTRACT_SELECTED=$(printf '\\377') MOONJUST_OTHER=present; exec \"$@\"",
+      "sh", "moonrun", wasm, "--", ..args,
+    ],
+    cwd~,
+    stdout=Collect,
+    stderr=Collect,
+  )
+}
+
+///|
+async fn non_unicode_environment(wasm : String) -> Unit {
+  if @async.platform is Windows {
+    return
+  }
+  let root = @fs.tmpdir(prefix="moonjust-non-unicode")
+  defer @fs.remove(root, recursive=true)
+  let file = root + "/justfile"
+  let name = "MOONJUST_CONTRACT_SELECTED"
+  let literal = Map([(name, "�")])
+  let expression = "value := env('\{name}', 'fallback')\n"
+  @fs.write_text(file, expression)
+  let args = ["--evaluate", "value"]
+  let result = non_unicode_cli(wasm, root, args)
+  assert_eq(result.exit_code, 1)
+  assert_eq(result.stdout_text(), "")
+  assert_true(
+    result
+    .stderr_text()
+    .has_prefix("error: environment variable `\{name}` is not Unicode: `�`\n"),
+  )
+  expect_stdout(cache_cli(wasm, root, args, env=literal), "�")
+  expect_stdout(
+    non_unicode_cli(wasm, root, [
+      "--request",
+      "{\"environment-variable\":\"\{name}\"}",
+    ]),
+    "{\"environment-variable\":{\"Unix\":[255]}}",
+  )
+  @fs.write_text(root + "/.env", "\{name}=�\n")
+  @fs.write_text(file, "set dotenv-load\n" + expression)
+  assert_eq(non_unicode_cli(wasm, root, args).exit_code, 1)
+  @fs.write_text(file, "set dotenv-load\nset dotenv-override\n" + expression)
+  expect_stdout(non_unicode_cli(wasm, root, args), "�")
+  let recipe = "foo:\n  @printf '%s' \"$MOONJUST_CONTRACT_SELECTED\"\n"
+  @fs.write_text(file, "set dotenv-load\nset dotenv-override\n" + recipe)
+  expect_stdout(non_unicode_cli(wasm, root, []), "�")
+  @fs.write_text(file, recipe)
+  let inherited = non_unicode_cli(wasm, root, [])
+  assert_eq(inherited.exit_code, 0)
+  assert_eq(inherited.stdout_binary(), b"\xff")
+  @fs.write_text(
+    file,
+    "unexport MOONJUST_OTHER\n" +
+    recipe +
+    "  @printf '%s' \"${MOONJUST_OTHER-missing}\"\n",
+  )
+  let removed = non_unicode_cli(wasm, root, [])
+  assert_eq(removed.exit_code, 0)
+  assert_eq(removed.stdout_binary(), b"\xffmissing")
+  let linux = @async.platform is Linux
+  let label = if linux { "config" } else { "home" }
+  let variable = if linux { "XDG_CONFIG_HOME" } else { "HOME" }
+  @fs.write_text(file, "value := \{label}_directory()\n")
+  let directory = @process.run(
+    "sh",
+    [
+      "-c",
+      "export \{variable}=/tmp/$(printf '\\340\\200\\200'); exec \"$@\"",
+      "sh",
+      "moonrun",
+      wasm,
+      "--",
+      ..args,
+    ],
+    cwd=root,
+    stdout=Collect,
+    stderr=Collect,
+  )
+  assert_eq(directory.exit_code, 1)
+  assert_true(
+    directory
+    .stderr_text()
+    .has_prefix(
+      "error: \{label} directory is not valid unicode: `/tmp/���`\n",
+    ),
+  )
+}
+
+///|
 async fn selected_environment_values(wasm : String) -> Unit {
   let root = @fs.tmpdir(prefix="moonjust-cache-values")
   defer @fs.remove(root, recursive=true)
@@ -132,37 +229,19 @@ async fn selected_environment_values(wasm : String) -> Unit {
     cache_cli(wasm, root, [], env={ "MOONJUST_CONTRACT_SELECTED": "" }),
     "",
   )
-  // The unset and empty keys are warm. An invalid byte must hit neither.
+  // Warm the literal replacement character too. Byte FF must miss all
+  // three keys and fail before the script runs or writes a cache entry.
   if !(@async.platform is Windows) {
-    let non_unicode = @process.run(
-      "sh",
-      [
-        "-c", "export MOONJUST_CONTRACT_SELECTED=$(printf '\\377'); exec \"$@\"",
-        "sh", "moonrun", wasm, "--", "--unstable",
-      ],
-      cwd=root,
-      stdout=Collect,
-      stderr=Collect,
+    let literal = { "MOONJUST_CONTRACT_SELECTED": "�" }
+    expect_stdout(cache_cli(wasm, root, [], env=literal), "value=�\n")
+    let non_unicode = non_unicode_cli(wasm, root, ["--unstable"])
+    assert_eq(non_unicode.exit_code, 1)
+    assert_eq(non_unicode.stdout_text(), "")
+    assert_eq(
+      non_unicode.stderr_text(),
+      "error: environment variable `MOONJUST_CONTRACT_SELECTED` not unicode: `�`\n",
     )
-    if non_unicode.exit_code == 0 {
-      // RC2 decodes both environment views lossily. Only accept a cache
-      // miss that actually ran the recipe with the replacement character.
-      expect_stdout(non_unicode, "value=\u{fffd}\n")
-      assert_eq(non_unicode.stderr_text(), "")
-      println(
-        "Known host difference: core/env replaced invalid UTF-8 with U+FFFD",
-      )
-    } else {
-      assert_eq(non_unicode.exit_code, 1)
-      assert_eq(non_unicode.stdout_text(), "")
-      assert_true(
-        non_unicode
-        .stderr_text()
-        .contains(
-          "environment variable `MOONJUST_CONTRACT_SELECTED` not unicode",
-        ),
-      )
-    }
+    expect_stdout(cache_cli(wasm, root, [], env=literal), "")
   }
   // An explicit unexport wins over the inherited value.
   @fs.write_text(
@@ -255,6 +334,7 @@ async fn main {
   environment_may_be_expression(wasm)
   cache_environment_variables_are_resolved(wasm)
   selected_environment_values(wasm)
+  non_unicode_environment(wasm)
   cache_attribute_dump(wasm)
   let root = @fs.tmpdir(prefix="moonjust-cache-contract")
   defer @fs.remove(root, recursive=true)

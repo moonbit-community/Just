@@ -4,10 +4,16 @@ This file records user-visible changes recovered from the repository's commit
 and pull-request history. MoonJust follows Semantic Versioning independently of
 the upstream just version it implements.
 
-The repository has not created Git tags or GitHub Releases yet. Dates below are
-the dates on which the corresponding moon.mod version entered source history;
-early 0.3.0 through 0.7.0-alpha.1 entries were development snapshots, not
-published releases.
+Published versions of [`cli/just`](https://mooncakes.io/docs/cli/just) are
+listed first. Earlier entries refer to the previous module name or development
+snapshots. Their dates track when each version entered source history.
+
+## cli/just 0.1.2 - 2026-12-16
+
+- Preserve non-UTF-8 Unix environment values for child processes and byte
+  requests. Environment functions, directory functions and selected cache
+  keys now reject invalid bytes while accepting a literal U+FFFD.
+- Use the platform's home-directory layout for macOS directory functions.
 
 ## cli/just 0.1.1 - 2026-12-16
 
@@ -45,7 +51,7 @@ and its just 1.59.0 compatibility. The previous module is deprecated. Run
   document checks, indexed MoonBit assertions, scoped smoke tests and
   repository-only checks have distinct counts. The strict runner exercises
   the pinned README examples, example files and changelog with both CLIs.
-  [Coverage definitions](tests/compatibility/README.md#reading-a-coverage-report)
+  [Coverage definitions](https://github.com/moonbit-community/Just/blob/main/tests/compatibility/README.md#reading-a-coverage-report)
 
 ## Earlier maintenance
 
@@ -217,6 +223,5 @@ They were never represented by repository tags or GitHub Releases.
   parser, syntax tree, formatter, Markdown tangle, semantic compiler, loader,
   evaluator, builtins, and the first Native/Wasm adapters.
 
-[Unreleased]: https://github.com/moonbit-community/MoonJust/compare/8ae279fe...HEAD
-[0.1.1]: https://github.com/moonbit-community/MoonJust/commit/8ae279fef0e3f445b19c57c24f34aa921165f1cb
-[0.1.0]: https://github.com/moonbit-community/MoonJust/commit/354869e00f88af167ce5fdb0a38a1f6687c71122
+[0.1.1]: https://github.com/moonbit-community/Just/commit/8ae279fef0e3f445b19c57c24f34aa921165f1cb
+[0.1.0]: https://github.com/moonbit-community/Just/commit/354869e00f88af167ce5fdb0a38a1f6687c71122

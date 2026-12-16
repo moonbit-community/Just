@@ -122,7 +122,13 @@ pub(open) trait HostCacheStore {
 pub(open) trait HostEnv {
   fn env_get(Self, String) -> String? raise HostError
   fn env_entries(Self) -> Array[(String, String)] raise HostError
+  fn non_unicode_env(Self) -> Map[String, Bytes] = _
   fn current_dir(Self) -> @path.PathValue raise HostError
+}
+
+///|
+impl HostEnv with fn non_unicode_env(_self) {
+  {}
 }
 
 ///|

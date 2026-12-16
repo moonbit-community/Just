@@ -31,6 +31,21 @@ fn value_strings(
 }
 
 ///|
+fn require_unicode_env(
+  non_unicode : Map[String, Bytes],
+  key : String,
+  span : @source.Span,
+) -> Unit raise EvaluationError {
+  if non_unicode.get(key) is Some(bytes) {
+    let display = @utf8.decode_lossy(bytes)
+    raise effect_failure(
+      "environment variable `\{key}` is not Unicode: `\{display}`",
+      span,
+    )
+  }
+}
+
+///|
 fn[T : @host.HostEnv] env_value(
   host : T,
   name : String,
@@ -40,6 +55,7 @@ fn[T : @host.HostEnv] env_value(
 ) -> Value raise EvaluationError {
   let keys = value_strings(name, keys, span)
   for key in keys {
+    require_unicode_env(@host.HostEnv::non_unicode_env(host), key, span)
     let found = @host.HostEnv::env_get(host, key) catch {
       error => raise Host(error, span~)
     }

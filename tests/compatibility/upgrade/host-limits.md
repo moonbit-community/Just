@@ -2,15 +2,16 @@
 
 Rechecked on 2026-12-16 with MoonBit 1.0 RC2 (`ca74ebe6d`), moonrun
 `0.1.20261207` (`454d7df`) and just 1.59.0 on Linux arm64 and macOS arm64.
-The release CLI uses public MoonBit APIs. [CI](../../../.github/workflows/ci.yml)
-checks that production code has no direct host imports. The low-level probes
-below ran separately from the CLI and do not count as compatibility passes.
+The release CLI uses public MoonBit APIs with one exception. [CI](../../../.github/workflows/ci.yml)
+allows the [environment adapter](../../../internal/host/wasm/env_snapshot.mbt)
+to use the five snapshot imports already used by core/env. Remove this adapter
+when the public API exposes the original value bytes.
 
 On Unix, the native runtime preserves the bytes of the [working directory](https://github.com/moonbitlang/moonbit-native-runtime/blob/4d24a89/env.c#L434-L472)
 and [individual environment values](https://github.com/moonbitlang/moonbit-native-runtime/blob/4d24a89/env.c#L617-L663).
 [Moonrun environment snapshots](https://github.com/moonbitlang/moon/blob/454d7df/crates/moonrun/docs/dev/core-environment-abi.md)
-do the same. Exposing those bytes through `core/env` would let MoonJust
-validate UTF-8 and use replacement characters only for display.
+do the same. The CLI validates ambiguous environment values with this API.
+The working directory still uses the public string API.
 
 ## Invocation directory
 
@@ -58,23 +59,28 @@ XDG_CONFIG_HOME="/tmp/$(printf 'foo\377')" "$JUST159" --evaluate value
 XDG_CONFIG_HOME="/tmp/$(printf 'foo\377')" moonrun "$WASM" -- --evaluate value
 ```
 
-On Linux arm64, official just exited 1, rendered the invalid byte as U+FFFD
-and highlighted the call. MoonJust exited 0 and printed `/tmp/foo�`. Both
-returned `/tmp/safe` for the valid input `XDG_CONFIG_HOME=/tmp/safe` and
-accepted a path ending in a literal U+FFFD.
+On Linux, expect exit 1 and a diagnostic highlighting the call. The same
+path ending in a literal U+FFFD must succeed. macOS derives this directory
+from `HOME` and ignores `XDG_CONFIG_HOME`. The CLI reports the full derived
+path in that case, including the `Library/Application Support` suffix.
 [Upstream directory helper test](../upstream/just-1.59.0/source/src/function.rs#L876)
 
-On both Unix hosts, [single lookup](https://github.com/moonbitlang/core/blob/f89e168/env/env_moonrun.mbt#L16-L41)
-and [enumeration](https://github.com/moonbitlang/core/blob/f89e168/env/env_wasip1.mbt#L61-L92)
-returned the same replacement character for `ff` and `ef bf bd`. The
-`env/get_env_var` snapshot distinguished these inputs, empty and missing values.
-This also affects [cache keys](../../cache_contract.mbtx#L135-L166). On Linux
-a cached recipe run with a literal U+FFFD was reused for `ff`, which just
-rejects. Rejecting every U+FFFD would also reject valid input.
-The cache contract checks that `ff` never hits the unset or empty key. It
-requires either the non-Unicode diagnostic or a fresh run with exactly
-`value=�` on stdout and empty stderr. It reports the latter as a known
-host difference.
+## Unix environment values
+
+[Single lookup](https://github.com/moonbitlang/core/blob/f89e168/env/env_moonrun.mbt#L16-L41)
+and [WASI enumeration](https://github.com/moonbitlang/moon/blob/454d7df/crates/moonrun/src/wasi/mod.rs#L273-L283)
+both render `ff` and `ef bf bd` as U+FFFD. Starting in 0.1.2 the adapter
+reads the original bytes when that character occurs and retains invalid
+values separately. Only a consumer requiring text reports an error.
+[Environment functions](../upstream/just-1.59.0/source/src/function.rs#L313-L333)
+and [cache selection](../upstream/just-1.59.0/source/src/recipe.rs#L590-L600)
+use different upstream diagnostics. Byte requests and child processes
+preserve the original bytes. Inheriting a raw value while removing another
+variable requires `/usr/bin/env -u` on Unix.
+
+The [environment and cache checks](../../cache_contract.mbtx) exercise
+literal U+FFFD, invalid bytes, unset and empty keys, dotenv precedence,
+child inheritance, unexports and directory diagnostics.
 
 ## In-place formatting
 
@@ -120,7 +126,7 @@ selective forwarding or continuation. The 21 exclusions remain unchanged.
 On the Windows CI host, a recipe that ran `exit /b -65536` through
 `cmd.exe /c` produced the same diagnostic in both CLIs, including
 `exit code -65536`. The official process returned -65536. The MoonJust
-process returned 1. [Windows run](https://github.com/moonbit-community/MoonJust/actions/runs/44465470018/job/135362403665)
+process returned 1. [Windows run](https://github.com/moonbit-community/Just/actions/runs/44465470018/job/135362403665)
 
 The guest calls [`@env.exit(Int32)`](https://github.com/moonbitlang/core/blob/f89e168/env/env_wasip1.mbt#L128)
 with the child's exit code. The linear-memory Wasm backend routes this call
@@ -129,7 +135,9 @@ which converts a value above `i32::MAX` to 1. A standalone Wasm program
 calling `@env.exit(-65536)` returned 1 on both Unix hosts. The separate
 [unstable signed exit import](https://github.com/moonbitlang/moon/blob/454d7df/crates/moonrun/src/unstable_api.rs#L286-L292)
 returned the expected low byte on Unix (0 for -65536 and 255 for -1).
-The public path still needs to preserve all 32 bits. Windows was not rerun.
+The public path still needs to preserve all 32 bits. The
+[Windows differential check](https://github.com/moonbit-community/Just/actions/runs/49701749718/job/153100851076)
+confirmed this difference on 2026-12-16. Follow [#87](https://github.com/moonbit-community/Just/issues/87).
 
 The Windows fixture runs both binaries and also verifies the recorded upstream
 status and outputs. Only the -65536 to 1 status difference is accepted. An

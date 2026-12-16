@@ -2,7 +2,7 @@
 async fn run_process_with_output_limit(
   command : @host.CommandSpec,
   output_limit : Int32,
-  cygpath~ : String = "cygpath",
+  adapter~ : ProcessAdapter = ProcessAdapter::new(),
 ) -> @host.ProcessResult raise @host.HostError {
   if output_limit < 0 {
     raise InvalidInput("captured process output limit must be non-negative")
@@ -13,7 +13,7 @@ async fn run_process_with_output_limit(
       command.program(),
       cwd,
       command.arguments(),
-      cygpath,
+      adapter.cygpath,
     )
   catch {
     error => raise InvalidInput(error.to_string())
@@ -59,12 +59,19 @@ async fn run_process_with_output_limit(
         Capture => Collect
         Discard => Discard
       }
+      let env = environment_map(command)
+      let (program, arguments, inherit_env) = adapter.child_environment(
+        program,
+        arguments,
+        env,
+        command.inherits_environment(),
+      )
       let child = @async_process.spawn(
         group,
         program,
         arguments,
-        extra_env=environment_map(command),
-        inherit_env=command.inherits_environment(),
+        extra_env=env,
+        inherit_env~,
         stdin=input,
         stdout=stdout_mode,
         stderr=stderr_mode,
@@ -145,6 +152,43 @@ pub impl @host.HostProcess for ProcessAdapter with fn run_process(
   run_process_with_output_limit(
     command,
     MAX_CAPTURED_STREAM_BYTES,
-    cygpath=self.cygpath,
+    adapter=self,
   )
+}
+
+///|
+/// Only inheritance preserves Unix bytes through core/async/process. Forward
+/// untouched snapshot values that way. An explicit override can have exactly
+/// the same display text, so compare the original string references.
+fn ProcessAdapter::child_environment(
+  self : ProcessAdapter,
+  program : String,
+  arguments : Array[String],
+  env : Map[String, String],
+  inherit_env : Bool,
+) -> (String, Array[String], Bool) {
+  let mut raw = false
+  for key, _ in self.non_unicode_env {
+    if env.get(key) is Some(value) &&
+      self.ambient.get(key) is Some(original) &&
+      physical_equal(value, original) {
+      raw = true
+      break
+    }
+  }
+  guard raw else { return (program, arguments, inherit_env) }
+  let unset = []
+  for key, original in self.ambient {
+    match env.get(key) {
+      None if !inherit_env => unset.append(["-u", key])
+      Some(value) if physical_equal(value, original) => env.remove(key)
+      _ => ()
+    }
+  }
+  if unset.is_empty() {
+    (program, arguments, true)
+  } else {
+    // An inherited environment plus explicit unexports requires env -u.
+    ("/usr/bin/env", [..unset, "--", program, ..arguments], true)
+  }
 }

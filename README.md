@@ -1,10 +1,25 @@
 # MoonJust
 
-MoonJust runs justfiles through MoonX and targets CLI compatibility with **just 1.59.0**.
+MoonJust runs justfiles through [MoonX](https://docs.moonbitlang.com/en/stable/toolchain/moon/moonx.html)
+on Linux, macOS and Windows. The [`cli/just` package](https://mooncakes.io/docs/cli/just)
+targets CLI compatibility with **just 1.59.0**.
 
-If you use the deprecated `ZSeanYves/MoonJust` module, replace its name in your
-`moonx` command with `cli/just`. For scripts that pin a version, use
-`moonx cli/just@0.1.1` followed by your usual options and recipe.
+Use a MoonBit toolchain with `moonx` and `moonrun` on your PATH. MoonX downloads
+and caches the Wasm executable on first use. Recipes still need the shell and
+programs they invoke.
+
+```sh
+# Refresh the local index and check the latest release
+moonx cli/just@latest --version
+
+# Pin the release used in this guide
+moonx cli/just@0.1.2 --version
+# moonjust v0.1.2
+```
+
+Without a version, `moonx cli/just` uses the latest release in your local
+registry index. If you previously used `ZSeanYves/MoonJust`, replace that
+deprecated module name with `cli/just` and keep your recipe arguments.
 
 ## Usage
 
@@ -29,7 +44,7 @@ moonx cli/just --dry-run hello MoonBit
 
 MoonJust looks for a justfile in the current directory and its parents. By default, the first recipe runs when you omit the recipe name. Use `[default]` to select a different recipe.
 
-## All options
+## Command-line options
 
 Put MoonJust options before the recipe name. To pass a flag to a recipe, place it after the recipe name. Use `--` to end option parsing explicitly.
 
@@ -44,7 +59,7 @@ Put MoonJust options before the recipe name. To pass a flag to a recipe, place i
 | `-g, --global-justfile` | Use the global justfile. |
 | `--init`, `--initialize` | Create a starter justfile in the project root. |
 | `-e, --edit` | Open the justfile in an editor. |
-| `--fmt`, `--format` | Format the justfile. When reading from stdin, write the formatted text to stdout. See **Notes** for in-place writes. |
+| `--fmt`, `--format` | Format stdin to stdout with `-f -`. See [Compatibility](#compatibility) for in-place writes. |
 | `--check` | Use with `--fmt` to check formatting. Exit 0 if the input is formatted, or exit 1 and show a diff if it needs changes. |
 | `--indentation TEXT` | Use `TEXT` to indent recipe bodies when formatting. |
 
@@ -98,6 +113,12 @@ Put MoonJust options before the recipe name. To pass a flag to a recipe, place i
 
 ### Loading environment variables
 
+On Unix, `env()`, `env_var()` and `env_var_or_default()` report invalid
+UTF-8 when reading a value, even if a default is available. A literal `�`
+(U+FFFD) remains valid. Selecting an invalid value for a recipe cache key
+fails before the recipe runs. An unrelated invalid variable does not
+prevent a recipe from inheriting the original bytes.
+
 | Option | Description |
 | --- | --- |
 | `-F, --dotenv-filename NAME` | Search for an environment file with this name. Repeat to supply multiple names. |
@@ -124,11 +145,25 @@ Put MoonJust options before the recipe name. To pass a flag to a recipe, place i
 | `-h, --help` | Show command-line help, including environment variable names. |
 | `-V, --version` | Print the MoonJust version. |
 
-The table describes the current source. In MoonJust builds targeting just 1.57, `--usage` requires a recipe path, `-d` requires `-f`, and `--justfile-name` accepts a single filename.
+## Compatibility
 
-## Notes
+Use `moonx cli/just --fmt --check` to check a justfile. If formatting would
+change an existing file, MoonJust refuses the rewrite because the Wasm host
+cannot preserve its permissions. To preview formatted text without changing
+the file, run `moonx cli/just -f - --fmt < justfile`.
 
-- Use `--fmt --check` to check formatting. If formatting would change an existing file, the Wasm CLI refuses the rewrite to preserve its permissions.
-- Recipes can start child processes with the permissions of the host. Review unfamiliar justfiles before running them. See the [security policy](SECURITY.md).
+Other differences from just 1.59.0 include the following.
 
-See the [compatibility guide](https://github.com/moonbit-community/Just/blob/main/tests/compatibility/README.md) for tested behavior and known differences from upstream just.
+- Direct MoonX runs lack the host information needed by `arch()`,
+  `num_cpus()`, `just_pid()` and `just_executable()`.
+- Shell completion generation and `--complete-aliases` are unavailable.
+- Interrupt handling can differ for recipes marked `[continue]`.
+- A [non-UTF-8 working directory](https://github.com/moonbit-community/Just/issues/86)
+  can abort moonrun on Linux. Some [Windows exit codes](https://github.com/moonbit-community/Just/issues/87)
+  are returned to the caller as 1.
+
+See the [compatibility guide](https://github.com/moonbit-community/Just/blob/main/tests/compatibility/README.md)
+for test coverage and [open issues](https://github.com/moonbit-community/Just/issues)
+for progress. Review unfamiliar justfiles before running them. Recipes can
+start child processes with your host permissions. See the
+[security policy](https://github.com/moonbit-community/Just/blob/main/SECURITY.md).

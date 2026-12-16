@@ -31,8 +31,10 @@ jobs:
       - name: Check production source boundary
         shell: bash
         run: |
-          if git grep -nE 'moonbitlang/async([/@"]|$)' -- '*.mbt' '*.mbtx' 'moon.pkg' '**/moon.pkg' 'moon.mod'; then exit 1; fi
-          if git grep -nE '(^|[[:space:]])extern[[:space:]]+"|^[[:space:]]*#(external|intrinsic|import)\b|=[[:space:]]*"[^" ]+"[[:space:]]+"[^" ]+"|wasi_snapshot_preview1|native-stub' -- '*.mbt' 'moon.pkg' '**/moon.pkg' 'moon.mod' ':!tests/**'; then exit 1; fi
+          # Only the byte-preserving environment snapshot used by core/env.
+          snapshot='^internal/host/wasm/env_snapshot\.mbt:[0-9]+:.* = ("moonbitlang/core" "env/get_env_var"|"moonbitlang/async" "c_buffer/(is_null|length|blit_from_c|free)")$'
+          if git grep -nE 'moonbitlang/async([/@"]|$)' -- '*.mbt' '*.mbtx' 'moon.pkg' '**/moon.pkg' 'moon.mod' | grep -Ev "$snapshot"; then exit 1; fi
+          if git grep -nE '(^|[[:space:]])extern[[:space:]]+"|^[[:space:]]*#(external|intrinsic|import)\b|=[[:space:]]*"[^" ]+"[[:space:]]+"[^" ]+"|wasi_snapshot_preview1|native-stub' -- '*.mbt' 'moon.pkg' '**/moon.pkg' 'moon.mod' ':!tests/**' | grep -Ev "$snapshot"; then exit 1; fi
           test -z "$(git ls-files '*.c' '*.h' '*.S' '*.wat' '*.js' '*.rs' ':!tests/**')"
       - run: moon check --target wasm --deny-warn
       - run: moon build --release --target wasm .
