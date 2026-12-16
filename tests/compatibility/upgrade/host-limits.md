@@ -126,7 +126,7 @@ selective forwarding or continuation. The 21 exclusions remain unchanged.
 On the Windows CI host, a recipe that ran `exit /b -65536` through
 `cmd.exe /c` produced the same diagnostic in both CLIs, including
 `exit code -65536`. The official process returned -65536. The MoonJust
-process returned 1. [Windows run](https://github.com/moonbit-community/MoonJust/actions/runs/44465470018/job/135362403665)
+process returned 1. [Windows run](https://github.com/moonbit-community/Just/actions/runs/44465470018/job/135362403665)
 
 The guest calls [`@env.exit(Int32)`](https://github.com/moonbitlang/core/blob/f89e168/env/env_wasip1.mbt#L128)
 with the child's exit code. The linear-memory Wasm backend routes this call
@@ -135,7 +135,9 @@ which converts a value above `i32::MAX` to 1. A standalone Wasm program
 calling `@env.exit(-65536)` returned 1 on both Unix hosts. The separate
 [unstable signed exit import](https://github.com/moonbitlang/moon/blob/454d7df/crates/moonrun/src/unstable_api.rs#L286-L292)
 returned the expected low byte on Unix (0 for -65536 and 255 for -1).
-The public path still needs to preserve all 32 bits. Windows was not rerun.
+The public path still needs to preserve all 32 bits. The
+[Windows differential check](https://github.com/moonbit-community/Just/actions/runs/49701749718/job/153100851076)
+confirmed this difference on 2026-12-16. Follow [#87](https://github.com/moonbit-community/Just/issues/87).
 
 The Windows fixture runs both binaries and also verifies the recorded upstream
 status and outputs. Only the -65536 to 1 status difference is accepted. An

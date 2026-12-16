@@ -91,6 +91,9 @@ and names against `moon test --outline`. [Spec index](upstream/just-1.59.0/spec-
 
 ## Run locally
 
+Check that `just --version` prints `just 1.59.0`. The following command
+compares the locally built Wasm with that executable.
+
 ~~~sh
 moon build --release --target wasm .
 moon build --release --target native ./tests/wasm_reentry
@@ -109,3 +112,25 @@ Fixtures with host-specific behavior run on their declared platforms. The flag
 `--allow-deferred-platform` permits this in a single-host run. The aggregate
 requires schema 5 reports from Linux, macOS and Windows for the same Wasm
 target, with every required row executed on its applicable hosts.
+
+## Verify a published package
+
+Run from the checkout whose `moon.mod` declares the published version. Keep
+just 1.59.0 on PATH. The runner invokes `moonx` with the exact module name
+and version read from the manifest.
+
+```sh
+moon view cli/just
+moon run --target native ./tests/moonx -- --report _build/moonx-report.json
+```
+
+This suite checks 20 user-facing cases, including identity, recipe execution,
+argument forwarding, exit codes, dotenv loading and cache reuse. The
+[release workflow](../../.github/workflows/moonx-release.yml) runs the same
+suite on Linux, macOS and Windows. A successful registry lookup can precede
+availability of the prebuilt Wasm. The runner retries the version check.
+
+The full differential suite supplies selected host facts and a separate
+launcher for recursive recipes. Direct MoonX runs lack those inputs. See
+[host limits](upgrade/host-limits.md#host-information-and-recursive-execution)
+for the affected functions.

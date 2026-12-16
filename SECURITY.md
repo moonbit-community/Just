@@ -16,11 +16,7 @@ and observed side effects. Remove credentials and unrelated environment data.
 
 ## Execution boundary
 
-A justfile is executable code. MoonJust's Wasm target relies on host-provided
-filesystem and process capabilities. Allowing process spawning does not imply
-that spawned processes are contained by the parent `moonrun` policy. Review
-untrusted justfiles and use an operating-system or container sandbox when
-isolation is required.
-
-A spawned process is not sandboxed by the parent `moonrun` policy. Use an
-operating-system or container sandbox when stronger isolation is required.
+A justfile is executable code. MoonJust's Wasm target uses filesystem and
+process capabilities provided by the host. A spawned process runs outside
+the parent `moonrun` policy. Review unfamiliar justfiles and use an
+operating-system or container sandbox when isolation is required.
