@@ -409,12 +409,12 @@ async fn main {
     errors.push("merged identity count differs from the pinned inventory")
   }
   if differential != 1460 ||
-    specs != 929 ||
+    specs != 930 ||
     smoke != 4 ||
     documents != 3 ||
     repository_only != 3 ||
     completion != 39 ||
-    host_limited != 2 ||
+    host_limited != 1 ||
     signal != 21 {
     errors.push(
       "merged evidence category totals do not match the pinned inventory",

@@ -40,6 +40,7 @@ pub fn[E : @host.HostEnv] parse_environment(
 fn request_response(
   argv : ArrayView[String],
   environment : Map[String, String],
+  non_unicode_env : Map[String, Bytes],
   windows : Bool,
 ) -> @cli.ApplicationResponse? {
   if argv.length() != 2 || argv[0] != "--request" {
@@ -73,7 +74,11 @@ fn request_response(
           }
         }
       } else {
-        for byte in @utf8.encode(value) {
+        let bytes = match non_unicode_env.get(name) {
+          Some(raw) => raw
+          None => @utf8.encode(value)
+        }
+        for byte in bytes {
           numbers.push(byte.to_int().to_string())
         }
       }
@@ -113,7 +118,13 @@ pub fn[E : @host.HostEnv + @host.HostPlatform] classify_request(
     } noraise {
       value => value.operating_system() == Windows
     }
-    match request_response(argv, environment.values, windows) {
+    match
+      request_response(
+        argv,
+        environment.values,
+        @host.HostEnv::non_unicode_env(environment_host),
+        windows,
+      ) {
       Some(response) => return Respond(response)
       None => ()
     }
@@ -318,11 +329,13 @@ pub async fn[
   } noraise {
     value => value
   }
+  let process = @host_process.ProcessAdapter::new(
+    cygpath=arguments.value("cygpath").unwrap(),
+    ambient=environment.values,
+    non_unicode_env=@host.HostEnv::non_unicode_env(environment_host),
+  )
   match arguments.command() {
-    RunCommand => {
-      let process = @host_process.ProcessAdapter::new(
-        cygpath=arguments.value("cygpath").unwrap(),
-      )
+    RunCommand =>
       execute_run(
         loading_host,
         execution_host,
@@ -332,11 +345,7 @@ pub async fn[
         context,
         default_list=true,
       )
-    }
     ChooseCommand => {
-      let process = @host_process.ProcessAdapter::new(
-        cygpath=arguments.value("cygpath").unwrap(),
-      )
       let selections = try
         execute_choose_command_async(
           loading_host, environment_host, process, arguments, context,
@@ -372,10 +381,7 @@ pub async fn[
         0,
       )
     }
-    EditCommand => {
-      let process = @host_process.ProcessAdapter::new(
-        cygpath=arguments.value("cygpath").unwrap(),
-      )
+    EditCommand =>
       try
         execute_edit_command_async(
           loading_host, environment_host, process, arguments, context,
@@ -385,7 +391,6 @@ pub async fn[
       } noraise {
         value => value
       }
-    }
     CleanCommand =>
       try execute_clean_command(loading_host, arguments, context) catch {
         error => application_failure(arguments, context, error)
@@ -400,10 +405,7 @@ pub async fn[
       } noraise {
         value => value
       }
-    EvaluateCommand => {
-      let process = @host_process.ProcessAdapter::new(
-        cygpath=arguments.value("cygpath").unwrap(),
-      )
+    EvaluateCommand =>
       try
         execute_evaluate_command_async(
           loading_host, environment_host, process, arguments, context,
@@ -413,11 +415,7 @@ pub async fn[
       } noraise {
         value => value
       }
-    }
-    CommandCommand => {
-      let process = @host_process.ProcessAdapter::new(
-        cygpath=arguments.value("cygpath").unwrap(),
-      )
+    CommandCommand =>
       try
         execute_command_command_async(
           loading_host, environment_host, process, arguments, context,
@@ -427,7 +425,6 @@ pub async fn[
       } noraise {
         value => value
       }
-    }
     DumpCommand | JsonCommand =>
       try
         execute_inspect_command(

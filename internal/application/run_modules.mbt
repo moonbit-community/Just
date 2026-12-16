@@ -8,6 +8,7 @@ fn prepare_module_runtimes(
   invocation_directory : @path.PathValue,
   globals : Map[@modulepath.ModulePath, @evaluator.Environment],
   dotenv_by_module : Map[@modulepath.ModulePath, Array[(String, String)]],
+  non_unicode_env : Map[String, Bytes],
 ) -> Map[@modulepath.ModulePath, @planner.ProjectModuleRuntime] raise ApplicationError {
   let runtimes : Map[@modulepath.ModulePath, @planner.ProjectModuleRuntime] = Map([],
   )
@@ -50,6 +51,8 @@ fn prepare_module_runtimes(
       arguments,
       invocation_directory,
       environment~,
+      non_unicode_env~,
+      dotenv=dotenv_by_module[path],
       platform~,
     )
     let script_interpreter = evaluated_shell_setting(

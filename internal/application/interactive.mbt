@@ -107,12 +107,14 @@ async fn[F : @host.HostFs, E : @host.HostEnv, P : @host.HostProcess] execute_edi
   }
   let directories = locate_interactive_justfile(filesystem, arguments, context)
   let visual = @host.HostEnv::env_get(effects, "VISUAL") catch {
+    InvalidInput(message) => raise Query(message)
     error => raise Host(error)
   }
   let editor = match visual {
     Some(value) => value
     None => {
       let configured = @host.HostEnv::env_get(effects, "EDITOR") catch {
+        InvalidInput(message) => raise Query(message)
         error => raise Host(error)
       }
       match configured {

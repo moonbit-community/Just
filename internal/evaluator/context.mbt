@@ -33,6 +33,8 @@ pub(all) struct EvaluationContext {
   color_mode : String?
   command_color : String?
   environment : Array[(String, String)]?
+  non_unicode_env : Map[String, Bytes]
+  non_unicode_directories : Set[String]
   process_environment : Array[(String, String)]?
 }
 
@@ -67,6 +69,8 @@ pub fn EvaluationContext::new(
   color_mode? : String,
   command_color? : String,
   environment? : Array[(String, String)],
+  non_unicode_env~ : Map[String, Bytes] = {},
+  non_unicode_directories~ : Set[String] = Set([]),
   process_environment? : Array[(String, String)],
 ) -> EvaluationContext {
   {
@@ -99,6 +103,8 @@ pub fn EvaluationContext::new(
     color_mode,
     command_color,
     environment,
+    non_unicode_env,
+    non_unicode_directories,
     process_environment,
   }
 }
@@ -445,6 +451,28 @@ fn context_builtin(
   span : @source.Span,
 ) -> @value.Value? raise EvaluationError {
   let name = @builtin.canonical_name(requested)
+  fn directory(
+    label : String,
+    path : @path.PathValue?,
+  ) -> Value raise EvaluationError {
+    let display = if name.has_suffix("_local_directory") {
+      "local " + label
+    } else {
+      label
+    }
+    let path = require_function_path(
+      path,
+      display + " directory not found",
+      span,
+    ).as_string()
+    if context.non_unicode_directories.contains(label) {
+      raise effect_failure(
+        "\{display} directory is not valid unicode: `\{path}`",
+        span,
+      )
+    }
+    String(path)
+  }
   let value : @value.Value = match name {
     "bool" => {
       if !context.lists {
@@ -576,6 +604,7 @@ fn context_builtin(
       guard context.environment is Some(entries) else { return None }
       let keys = arguments[0].elements()
       for key in keys {
+        require_unicode_env(context.non_unicode_env, key, span)
         for entry in entries {
           if entry.0 == key {
             return Some(String(entry.1))
@@ -605,38 +634,14 @@ fn context_builtin(
           resolve_context_path(context, arguments[0].to_string(), span).as_string(),
         )
       }
-    "cache_directory" =>
-      String(
-        require_context_path(name, context.cache_directory, span).as_string(),
-      )
-    "config_directory" =>
-      String(
-        require_context_path(name, context.config_directory, span).as_string(),
-      )
+    "cache_directory" => directory("cache", context.cache_directory)
+    "config_directory" => directory("config", context.config_directory)
     "config_local_directory" =>
-      String(
-        require_context_path(name, context.config_local_directory, span).as_string(),
-      )
-    "data_directory" =>
-      String(
-        require_context_path(name, context.data_directory, span).as_string(),
-      )
-    "data_local_directory" =>
-      String(
-        require_context_path(name, context.data_local_directory, span).as_string(),
-      )
-    "home_directory" =>
-      String(
-        require_context_path(name, context.home_directory, span).as_string(),
-      )
-    "runtime_directory" =>
-      String(
-        require_function_path(
-          context.runtime_directory,
-          "runtime directory not found",
-          span,
-        ).as_string(),
-      )
+      directory("config", context.config_local_directory)
+    "data_directory" => directory("data", context.data_directory)
+    "data_local_directory" => directory("data", context.data_local_directory)
+    "home_directory" => directory("home", context.home_directory)
+    "runtime_directory" => directory("runtime", context.runtime_directory)
     "invocation_directory" =>
       String(
         require_context_path(name, context.invocation_directory, span).as_string(),
@@ -646,13 +651,7 @@ fn context_builtin(
         require_context_path(name, context.invocation_directory_native, span).as_string(),
       )
     "executable_directory" =>
-      String(
-        require_function_path(
-          context.executable_directory,
-          "executable directory not found",
-          span,
-        ).as_string(),
-      )
+      directory("executable", context.executable_directory)
     "justfile_directory" =>
       String(context_parent("justfile", context.justfile, span).as_string())
     "source_directory" =>

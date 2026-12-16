@@ -9,6 +9,13 @@ the dates on which the corresponding moon.mod version entered source history;
 early 0.3.0 through 0.7.0-alpha.1 entries were development snapshots, not
 published releases.
 
+## cli/just 0.1.2 - 2026-12-16
+
+- Preserve non-UTF-8 Unix environment values for child processes and byte
+  requests. Environment functions, directory functions and selected cache
+  keys now reject invalid bytes while accepting a literal U+FFFD.
+- Use the platform's home-directory layout for macOS directory functions.
+
 ## cli/just 0.1.1 - 2026-12-16
 
 - Updated the repository URL and dependencies for MoonBit 1.0 RC2.

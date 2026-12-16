@@ -18,8 +18,10 @@ pub async fn write_stdout(BytesView) -> Unit raise @io.WriterError
 pub struct ProcessAdapter {
   cygpath : String
   output_mutex : @async.Mutex
+  ambient : Map[String, String]
+  non_unicode_env : Map[String, Bytes]
 }
-pub fn ProcessAdapter::new(cygpath? : String) -> Self
+pub fn ProcessAdapter::new(cygpath? : String, ambient? : Map[String, String], non_unicode_env? : Map[String, Bytes]) -> Self
 pub async fn ProcessAdapter::run_process(Self, @host.CommandSpec) -> @host.ProcessResult raise @host.HostError
 pub async fn ProcessAdapter::write_output(Self, @host.OutputStream, Bytes) -> Int32 raise @host.HostError
 pub impl @host.HostAsyncOutput for ProcessAdapter

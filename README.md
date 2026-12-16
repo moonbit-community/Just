@@ -4,7 +4,7 @@ MoonJust runs justfiles through MoonX and targets CLI compatibility with **just 
 
 If you use the deprecated `ZSeanYves/MoonJust` module, replace its name in your
 `moonx` command with `cli/just`. For scripts that pin a version, use
-`moonx cli/just@0.1.1` followed by your usual options and recipe.
+`moonx cli/just@0.1.2` followed by your usual options and recipe.
 
 ## Usage
 

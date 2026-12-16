@@ -15,13 +15,13 @@ the pinned inventory. The per-host report records which checks actually ran.
 | --- | ---: | --- |
 | `differential-exact` | 1,457 | On a successful row, the Wasm CLI and live official CLI matched on all observations declared by the fixture after its permitted normalizations. |
 | `differential-known-difference` | 3 | The oracle successfully reformatted the file. The Wasm CLI exited 1 with empty stdout, the reviewed diagnostic bytes and its initial tree intact. An unexpected match fails the fixture. |
-| `moonbit-spec` | 929 | The Wasm package suite passed and its outline contained the indexed local test at its exact declaration. The test body defines which behavior was asserted. This category makes no claim that every upstream assertion was ported. |
+| `moonbit-spec` | 930 | The Wasm package suite passed and its outline contained the indexed local test at its exact declaration. The test body defines which behavior was asserted. This category makes no claim that every upstream assertion was ported. |
 | `local-smoke` | 4 | Three assertions check selected parser fields. One checks the MoonJust-specific `Unsupported("--completions")` error for `--list --completions`. The upstream clap test requires a parse error. Each row describes its assertion in `evidence_scope`. |
 | `document-oracle` | 3 | The two CLIs ran the upstream document checks described below. The required observation differs by document. |
 | `repository-only` | 3 | Two upstream README heading rules and the generated README constants table concern just's repository. Their execution state is `excluded`. |
 | `excluded-completion` | 39 | Shell completion generation and its protocol are outside the portable CLI contract. |
 | `excluded-signal` | 21 | Signal behavior is outside the portable CLI contract. [Child status and parent interruption probes](upgrade/host-limits.md#signals) |
-| `host-limited` | 2 | The public environment API replaces invalid UTF-8 in Unix directory values. An invalid byte in the Linux invocation directory can abort moonrun before the guest receives its path. [Reproduction and controls](upgrade/host-limits.md) |
+| `host-limited` | 1 | An invalid byte in the Linux invocation directory can abort moonrun before the guest receives its path. [Reproduction and controls](upgrade/host-limits.md) |
 | `unclassified` | 0 required | Strict mode fails for an identity without an evidence category. A source snapshot alone cannot establish execution. |
 
 `status` describes the expected evidence. `execution_state` records

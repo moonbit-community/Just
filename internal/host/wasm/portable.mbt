@@ -7,7 +7,13 @@ pub struct ExecutionFs {
 /// These snapshots are shared by value-copied host adapters during one CLI
 /// invocation. `ExecutionFs::new` resets them before a new invocation, while
 /// clock and random capabilities remain uncached.
-let portable_environment_cache : Ref[Array[(String, String)]?] = Ref(None)
+let portable_environment_cache : Ref[ProcessEnvironment?] = Ref(None)
+
+///|
+priv struct ProcessEnvironment {
+  entries : Array[(String, String)]
+  non_unicode : Map[String, Bytes]
+}
 
 ///|
 let portable_current_dir_cache : Ref[@path.PathValue?] = Ref(None)
@@ -205,34 +211,46 @@ pub impl @host.HostEnv for ExecutionFs with fn env_get(
   _self : ExecutionFs,
   key : String,
 ) -> String? raise @host.HostError {
-  let value = @env.get_env_var(key)
-  // Older Unix hosts returned Some("") for non-Unicode values and omitted
-  // them from the snapshot. RC2 decodes both views lossily, so neither can
-  // distinguish an invalid byte from a literal U+FFFD.
-  if value == Some("") &&
-    !(@async.platform is Windows) &&
-    !portable_environment().any(entry => entry.0 == key) {
-    raise InvalidInput("environment variable `\{key}` not unicode")
+  if portable_environment().non_unicode.get(key) is Some(bytes) {
+    let display = @utf8.decode_lossy(bytes)
+    raise InvalidInput(
+      "environment variable `\{key}` not unicode: `\{display}`",
+    )
   }
-  value
+  @env.get_env_var(key)
+}
+
+///|
+pub impl @host.HostEnv for ExecutionFs with fn non_unicode_env(
+  _self : ExecutionFs,
+) -> Map[String, Bytes] {
+  portable_environment().non_unicode
 }
 
 ///|
 pub impl @host.HostEnv for ExecutionFs with fn env_entries(_self : ExecutionFs) -> Array[
   (String, String),
 ] raise @host.HostError {
-  portable_environment().copy()
+  portable_environment().entries.copy()
 }
 
 ///|
-fn portable_environment() -> Array[(String, String)] {
+fn portable_environment() -> ProcessEnvironment {
   match portable_environment_cache.val {
     Some(value) => value
     None => {
       let variables = @env.get_env_vars()
       let keys = variables.keys().collect()
       keys.sort_by(fn(left, right) { left.compare(right) })
-      let value = keys.map(fn(key) { (key, variables[key]) })
+      let non_unicode = Map([])
+      let entries = keys.map(fn(key) {
+        let value = variables[key]
+        if non_unicode_value(key, value) is Some(bytes) {
+          non_unicode[key] = bytes
+        }
+        (key, value)
+      })
+      let value = ProcessEnvironment::{ entries, non_unicode, }
       portable_environment_cache.val = Some(value)
       value
     }

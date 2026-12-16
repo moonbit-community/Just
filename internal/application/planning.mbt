@@ -188,6 +188,8 @@ async fn[
       arguments,
       invocation_directory,
       environment=evaluation_environment,
+      non_unicode_env=@host.HostEnv::non_unicode_env(effects),
+      dotenv=dotenv_by_module[path],
       platform~,
     )
     let mut lazy_enabled = compilation.settings().bool("lazy")
@@ -490,8 +492,15 @@ async fn[
   let options = execution_options(arguments, command_color, color_enabled)
   let cache_directory = cache_directory(directories.module_directory())
   let runtimes = prepare_module_runtimes(
-    project, directories, arguments, platform, loading_environment, invocation_directory,
-    globals, dotenv_by_module,
+    project,
+    directories,
+    arguments,
+    platform,
+    loading_environment,
+    invocation_directory,
+    globals,
+    dotenv_by_module,
+    @host.HostEnv::non_unicode_env(effects),
   )
   if sync_dry_run {
     let path = @modulepath.ModulePath::root()

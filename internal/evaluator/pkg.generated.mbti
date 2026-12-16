@@ -155,6 +155,8 @@ pub(all) struct EvaluationContext {
   color_mode : String?
   command_color : String?
   environment : Array[(String, String)]?
+  non_unicode_env : Map[String, Bytes]
+  non_unicode_directories : @set.Set[String]
   process_environment : Array[(String, String)]?
 }
 pub fn EvaluationContext::cache_directory(Self) -> @path.PathValue?
@@ -180,7 +182,7 @@ pub fn EvaluationContext::lists(Self) -> Bool
 pub fn EvaluationContext::module_file(Self) -> @path.PathValue?
 pub fn EvaluationContext::module_name(Self) -> String?
 pub fn EvaluationContext::module_path(Self) -> String?
-pub fn EvaluationContext::new(cwd? : @path.PathValue, recipe? : String, module_name? : String, source? : @source.SourceId, justfile? : @path.PathValue, source_file? : @path.PathValue, source_files? : ArrayView[(@source.SourceId, @path.PathValue)], module_file? : @path.PathValue, module_path? : String, executable? : @path.PathValue, executable_directory? : @path.PathValue, invocation_directory? : @path.PathValue, invocation_directory_native? : @path.PathValue, home_directory? : @path.PathValue, config_directory? : @path.PathValue, config_local_directory? : @path.PathValue, data_directory? : @path.PathValue, data_local_directory? : @path.PathValue, cache_directory? : @path.PathValue, runtime_directory? : @path.PathValue, pid? : Int32, num_cpus? : Int32, num_jobs? : Int32, is_dependency? : Bool, lists? : Bool, utc_offset_seconds? : Int32, color_mode? : String, command_color? : String, environment? : Array[(String, String)], process_environment? : Array[(String, String)]) -> Self
+pub fn EvaluationContext::new(cwd? : @path.PathValue, recipe? : String, module_name? : String, source? : @source.SourceId, justfile? : @path.PathValue, source_file? : @path.PathValue, source_files? : ArrayView[(@source.SourceId, @path.PathValue)], module_file? : @path.PathValue, module_path? : String, executable? : @path.PathValue, executable_directory? : @path.PathValue, invocation_directory? : @path.PathValue, invocation_directory_native? : @path.PathValue, home_directory? : @path.PathValue, config_directory? : @path.PathValue, config_local_directory? : @path.PathValue, data_directory? : @path.PathValue, data_local_directory? : @path.PathValue, cache_directory? : @path.PathValue, runtime_directory? : @path.PathValue, pid? : Int32, num_cpus? : Int32, num_jobs? : Int32, is_dependency? : Bool, lists? : Bool, utc_offset_seconds? : Int32, color_mode? : String, command_color? : String, environment? : Array[(String, String)], non_unicode_env? : Map[String, Bytes], non_unicode_directories? : @set.Set[String], process_environment? : Array[(String, String)]) -> Self
 #deprecated
 pub fn EvaluationContext::not_equal(Self, Self) -> Bool
 pub fn EvaluationContext::num_cpus(Self) -> Int32?
